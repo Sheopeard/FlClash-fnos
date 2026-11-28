@@ -677,6 +677,130 @@ def apply_patches():
                 encoding="utf-8",
             )
 
+    # 4j. Replace 64-bit integer literals (unsupported by dart2js) and Int64List (throws UnsupportedError on Web)
+    rule_table_path = FLCLASH_DIR / "lib" / "models" / "rule_table.dart"
+    if rule_table_path.exists():
+        content = rule_table_path.read_text(encoding="utf-8")
+        modified = content
+        modified = modified.replace("import 'dart:typed_data';\n\n", "", 1)
+        modified = modified.replace("final Int64List _hashes;", "final List<int> _hashes;", 1)
+        modified = modified.replace(
+            "final hashes = Int64List(rules.length);",
+            "final hashes = List<int>.filled(rules.length, 0);",
+            1,
+        )
+        modified = modified.replace("Int64List.fromList([", "[", 1)
+        modified = modified.replace("]),", "],", 1)
+        target_rule_hash = (
+            "  static int _hashOf(String type, String payload) {\n"
+            "    var hash = _fnvOffset;\n"
+            "    for (final unit in type.codeUnits) {\n"
+            "      hash = (hash ^ unit) * _fnvPrime;\n"
+            "    }\n"
+            "    hash *= _fnvPrime;\n"
+            "    for (final unit in payload.codeUnits) {\n"
+            "      hash = (hash ^ unit) * _fnvPrime;\n"
+            "    }\n"
+            "    return hash;\n"
+            "  }\n"
+            "}\n\n"
+            "const _fnvOffset = 0xcbf29ce484222325;\n"
+            "const _fnvPrime = 0x100000001b3;"
+        )
+        replacement_rule_hash = (
+            "  static int _hashOf(String type, String payload) {\n"
+            "    var h1 = 0x811c9dc5;\n"
+            "    var h2 = 0x9e377;\n"
+            "    for (final unit in type.codeUnits) {\n"
+            "      h1 = ((h1 * 33) ^ unit) & 0xffffffff;\n"
+            "      h2 = ((h2 * 131) + unit + 1) & 0x1fffff;\n"
+            "    }\n"
+            "    h1 = ((h1 * 33) ^ 0xff) & 0xffffffff;\n"
+            "    h2 = ((h2 * 131) + 0x100) & 0x1fffff;\n"
+            "    for (final unit in payload.codeUnits) {\n"
+            "      h1 = ((h1 * 33) ^ unit) & 0xffffffff;\n"
+            "      h2 = ((h2 * 131) + unit + 1) & 0x1fffff;\n"
+            "    }\n"
+            "    return h1 * 0x200000 + h2;\n"
+            "  }\n"
+            "}"
+        )
+        if target_rule_hash in modified:
+            modified = modified.replace(target_rule_hash, replacement_rule_hash, 1)
+        if modified != content:
+            save_original(backups, rule_table_path)
+            rule_table_path.write_text(modified, encoding="utf-8")
+
+    sampler_path = FLCLASH_DIR / "lib" / "models" / "tracker_speed_sampler.dart"
+    if sampler_path.exists():
+        content = sampler_path.read_text(encoding="utf-8")
+        modified = content
+        modified = modified.replace(
+            "  final Int64List ids;\n  final Int64List details;\n  final Int64List samples;",
+            "  final List<int> ids;\n  final List<int> details;\n  final List<int> samples;",
+            1,
+        )
+        modified = modified.replace(
+            "    Int64List(0),\n    Int64List(0),\n    Int64List(0),",
+            "    const [],\n    const [],\n    const [],",
+            1,
+        )
+        modified = modified.replace(
+            "  final ids = Int64List(length);\n  final details = Int64List(length);\n  final samples = Int64List(length * _stride);",
+            "  final ids = List<int>.filled(length, 0);\n  final details = List<int>.filled(length, 0);\n  final samples = List<int>.filled(length * _stride, 0);",
+            1,
+        )
+        modified = modified.replace("  Int64List samples,", "  List<int> samples,", 1)
+        target_id_hash = (
+            "int _idHashOf(String id) {\n"
+            "  var hash = 0xcbf29ce484222325;\n"
+            "  for (final unit in id.codeUnits) {\n"
+            "    hash = (hash ^ unit) * 0x100000001b3;\n"
+            "  }\n"
+            "  return hash;\n"
+            "}"
+        )
+        replacement_id_hash = (
+            "int _idHashOf(String id) {\n"
+            "  var h1 = 0x811c9dc5;\n"
+            "  var h2 = 0x9e377;\n"
+            "  for (final unit in id.codeUnits) {\n"
+            "    h1 = ((h1 * 33) ^ unit) & 0xffffffff;\n"
+            "    h2 = ((h2 * 131) + unit + 1) & 0x1fffff;\n"
+            "  }\n"
+            "  return h1 * 0x200000 + h2;\n"
+            "}"
+        )
+        if target_id_hash in modified:
+            modified = modified.replace(target_id_hash, replacement_id_hash, 1)
+        if modified != content:
+            save_original(backups, sampler_path)
+            sampler_path.write_text(modified, encoding="utf-8")
+
+    conn_log_path = FLCLASH_DIR / "lib" / "models" / "connection_log.dart"
+    if conn_log_path.exists():
+        content = conn_log_path.read_text(encoding="utf-8")
+        modified = content
+        modified = modified.replace(
+            "  var upload = Int64List(0);\n"
+            "  var download = Int64List(0);\n"
+            "  var uploadSpeed = Int64List(0);\n"
+            "  var downloadSpeed = Int64List(0);",
+            "  var upload = <int>[];\n"
+            "  var download = <int>[];\n"
+            "  var uploadSpeed = <int>[];\n"
+            "  var downloadSpeed = <int>[];",
+            1,
+        )
+        modified = modified.replace(
+            "Int64List grown(Int64List from) => Int64List(capacity)..setAll(0, from);",
+            "List<int> grown(List<int> from) => List<int>.filled(capacity, 0)..setAll(0, from);",
+            1,
+        )
+        if modified != content:
+            save_original(backups, conn_log_path)
+            conn_log_path.write_text(modified, encoding="utf-8")
+
     # 5. Rewrite imports in FlClash/lib/**/*.dart (excluding lib/web_shim/**)
     patched_count = 0
     for dart_file in (FLCLASH_DIR / "lib").rglob("*.dart"):
