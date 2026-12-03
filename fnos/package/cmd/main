@@ -1,0 +1,79 @@
+#!/bin/sh
+set -eu
+umask 077
+
+: "${TRIM_APPDEST:?}" "${TRIM_PKGVAR:?}"
+core=$(readlink -f "$TRIM_APPDEST/bin/flclash-web")
+gateway=$(readlink -f "$TRIM_APPDEST/bin/flclash-gateway")
+runtime=$TRIM_PKGVAR/run
+data=$TRIM_PKGVAR/data
+core_socket=$runtime/core.sock
+gateway_socket=$TRIM_APPDEST/app.sock
+core_pid=$runtime/core.pid
+gateway_pid=$runtime/gateway.pid
+
+process_running() {
+    start-stop-daemon --status --pidfile "$1" --exec "$2"
+}
+
+running() {
+    [ -S "$core_socket" ] && [ -S "$gateway_socket" ] &&
+        process_running "$core_pid" "$core" && process_running "$gateway_pid" "$gateway"
+}
+
+stop_process() {
+    if [ -f "$1" ]; then
+        start-stop-daemon --stop --oknodo --retry TERM/8/KILL/2 --pidfile "$1" --exec "$2" || return
+    fi
+    rm -f -- "$1" "$3"
+}
+
+stop_services() {
+    exit_status=0
+    stop_process "$gateway_pid" "$gateway" "$gateway_socket" || exit_status=$?
+    stop_process "$core_pid" "$core" "$core_socket" || exit_status=$?
+    return "$exit_status"
+}
+
+wait_for_socket() {
+    attempt=0
+    until [ -S "$1" ] && process_running "$2" "$3"; do
+        attempt=$((attempt + 1))
+        [ "$attempt" -lt 50 ] || return 1
+        sleep 0.2
+    done
+}
+
+start_services() {
+    stop_services || return
+    start-stop-daemon --start --background --make-pidfile --pidfile "$core_pid" \
+        --chdir "$data" --output "$runtime/core.log" --exec "$core" -- \
+        -listen "unix:$core_socket" -data-dir "$data" -web-dir "$TRIM_APPDEST/web" 9>&- || return
+    wait_for_socket "$core_socket" "$core_pid" "$core" || return
+    start-stop-daemon --start --background --make-pidfile --pidfile "$gateway_pid" \
+        --chdir "$data" --output "$runtime/gateway.log" --exec "$gateway" -- \
+        -socket "$gateway_socket" -upstream-socket "$core_socket" 9>&- || return
+    wait_for_socket "$gateway_socket" "$gateway_pid" "$gateway"
+}
+
+case "${1:-status}" in
+    status)
+        if running; then exit 0; fi
+        exit 3
+        ;;
+    start|stop)
+        mkdir -p -- "$runtime" "$data"
+        exec 9>"$runtime/lifecycle.lock"
+        flock -x 9
+        if [ "$1" = stop ]; then
+            stop_services
+        elif ! running && ! start_services; then
+            for log in "$runtime/core.log" "$runtime/gateway.log"; do
+                if [ -f "$log" ]; then tail -n 12 -- "$log" >&2; fi
+            done
+            stop_services || true
+            exit 1
+        fi
+        ;;
+    *) exit 1 ;;
+esac

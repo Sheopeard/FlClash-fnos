@@ -1,0 +1,5 @@
+.build/
+.playwright-cli/
+dist/
+output/
+__pycache__/

@@ -1,0 +1,13 @@
+{
+  ".url": {
+    "flclash-web.main": {
+      "title": "FlClash Web",
+      "icon": "images/flclash_{0}.png",
+      "type": "iframe",
+      "gatewayPrefix": "/app/flclash-web",
+      "gatewaySocket": "app.sock",
+      "url": "/app/flclash-web/",
+      "allUsers": false
+    }
+  }
+}

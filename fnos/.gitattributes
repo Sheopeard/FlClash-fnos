@@ -1,0 +1,2 @@
+build-fpk.sh text eol=lf
+package/cmd/* text eol=lf

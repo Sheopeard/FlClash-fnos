@@ -1,0 +1,5 @@
+{
+  "defaults": { "run-as": "package" },
+  "username": "flclash-web",
+  "groupname": "flclash-web"
+}

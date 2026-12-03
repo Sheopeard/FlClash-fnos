@@ -30,6 +30,10 @@
 
 [更多截图](screenshots/)
 
+## 飞牛 fnOS 套件
+
+本 fork 提供 x86-64 原生 FPK，详情见[安装与构建说明](fnos/README.md)和[最新发布](https://github.com/Sheopeard/FlClash-web/releases/latest)。
+
 ## 1 项目介绍
 
 [FlClash](https://github.com/chen08209/FlClash) 是一款出色的跨平台代理客户端，但在 Linux 服务器、NAS 或软路由等无图形界面环境下难以远程使用。**本项目通过原生 Flutter Web 编译**（**非 VNC / 远程桌面方案**），将完整的 UI 界面直接内嵌至 Go (Clash.Meta) 核心中，实现**单个可执行文件 / 单个 Docker 容器**开箱即用。具备资源占用低、交互零延迟、浏览器关闭不影响后台代理运行、数据服务端持久化等优点，且代码零侵入；配置了 GitHub Actions 每 6 小时自动检测上游 Releases 更新并全自动完成跨平台编译与 Docker 镜像发布。
