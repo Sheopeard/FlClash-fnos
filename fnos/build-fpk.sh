@@ -27,8 +27,8 @@ cp -R -- "$licenses" "$stage/app/licenses"
 for filename in ICON.PNG ICON_256.PNG; do
     install -m 0644 -- "$root/art/$filename" "$stage/$filename"
 done
-install -m 0644 -- "$root/art/ICON.PNG" "$stage/app/ui/images/flclash_64.png"
-install -m 0644 -- "$root/art/ICON_256.PNG" "$stage/app/ui/images/flclash_256.png"
+install -m 0644 -- "$root/art/ICON.PNG" "$stage/app/ui/images/flclash-fnos_64.png"
+install -m 0644 -- "$root/art/ICON_256.PNG" "$stage/app/ui/images/flclash-fnos_256.png"
 chmod 0755 -- "$stage"/cmd/*
 for script in "$stage"/cmd/*; do sh -n "$script"; done
 cd "$work"
@@ -37,7 +37,7 @@ cd "$work"
 version=$(sed -n 's/^version=//p' "$stage/manifest")
 dest=$root/dist
 mkdir -p -- "$dest"
-name=flclash-web-$version-x86.fpk
+name=FlClash-fnos-$version-x86.fpk
 cp -- "$work/flclash-web.fpk" "$dest/$name"
 cd "$dest"
 sha256sum -- "$name" > "$name.sha256"

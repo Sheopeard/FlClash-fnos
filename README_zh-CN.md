@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="icon.png" alt="FlClash-web" width="128">
+  <img src="icon.png" alt="FlClash-fnos" width="128">
 </p>
 
 <h1 align="center">
-  <a href="https://github.com/libzonda/FlClash-web">FlClash-web</a>
+  <a href="https://github.com/Sheopeard/FlClash-fnos">FlClash-fnos</a>
 </h1>
 
 <p align="center">
-  一个 Flutter Web 构建的 <a href="https://github.com/chen08209/FlClash">FlClash</a>
+  <a href="https://github.com/concord-net/FlClash">FlClash</a> 的飞牛 fnOS 原生套件
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
   <a href="https://hub.docker.com/r/libzonda/flclash-web"><img src="https://img.shields.io/docker/pulls/libzonda/flclash-web?style=flat-square&logo=docker" alt="Docker Pulls"></a>
   <a href="https://flutter.dev/multi-platform/web"><img src="https://img.shields.io/badge/flutter-web-02569B?style=flat-square&logo=flutter" alt="Flutter Web"></a>
   <a href="https://go.dev/"><img src="https://img.shields.io/badge/go-1.27+-00ADD8?style=flat-square&logo=go" alt="Go"></a>
-  <a href="https://github.com/libzonda/FlClash-web/releases"><img src="https://img.shields.io/badge/arch-amd64%20%7C%20arm64-brightgreen?style=flat-square" alt="Architecture"></a>
+  <a href="https://github.com/Sheopeard/FlClash-fnos/releases/latest"><img src="https://img.shields.io/badge/fnOS-x86--64-brightgreen?style=flat-square" alt="Architecture"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"></a>
 </p>
 
@@ -32,7 +32,7 @@
 
 ## 飞牛 fnOS 套件
 
-本 fork 提供 x86-64 原生 FPK，详情见[安装与构建说明](fnos/README.md)和[最新发布](https://github.com/Sheopeard/FlClash-web/releases/latest)。
+本 fork 提供 x86-64 原生 FPK，详情见[安装与构建说明](fnos/README.md)和[最新发布](https://github.com/Sheopeard/FlClash-fnos/releases/latest)。
 
 ## 1 项目介绍
 

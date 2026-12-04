@@ -1,8 +1,8 @@
 {
   ".url": {
     "flclash-web.main": {
-      "title": "FlClash Web",
-      "icon": "images/flclash_{0}.png",
+      "title": "FlClash",
+      "icon": "images/flclash-fnos_{0}.png",
       "type": "iframe",
       "gatewayPrefix": "/app/flclash-web",
       "gatewaySocket": "app.sock",

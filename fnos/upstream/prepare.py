@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import json
 import mmap
 from pathlib import Path, PurePosixPath
 import re
@@ -36,6 +37,7 @@ BASE_HREF = b'<base href="/">'
 MANIFEST_LINK = b'<link rel="manifest" href="manifest.json">'
 FLUTTER_LOADER = re.compile(rb'_flutter\.loader\.load\(\{\s*serviceWorkerSettings: \{.*?\n\}\);', re.DOTALL)
 ROOT_ENDPOINT = re.compile(rb'(?<=["\'])(?:/api/(?:fs/|http-proxy)|//?ws/core)')
+ART_DIR = Path(__file__).resolve().parents[1] / 'art'
 
 
 def checksum(path):
@@ -206,6 +208,30 @@ def patch_assets(assets, prefix):
         raise RuntimeError('Unexpected Flutter loader configuration')
 
 
+def apply_fnos_branding(assets):
+    index = assets['index.html'].replace(b'FlClash-web', b'FlClash')
+    for icon in (b'favicon.ico', b'favicon.png', b'icons/Icon-192.png'):
+        index = index.replace(b'href="' + icon + b'"', b'href="' + icon + b'?fnos"')
+    assets['index.html'] = index
+
+    small_icon = (ART_DIR / 'ICON_32.PNG').read_bytes()
+    assets['favicon.png'] = small_icon
+    # ICO header and directory entry for one embedded 32-bit PNG.
+    assets['favicon.ico'] = struct.pack('<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 32, len(small_icon), 22) + small_icon
+    assets['icons/Icon-192.png'] = (ART_DIR / 'ICON_192.PNG').read_bytes()
+    assets['icons/Icon-512.png'] = (ART_DIR / 'ICON_512.PNG').read_bytes()
+    assets['icon.png'] = assets['icons/Icon-512.png']
+
+    manifest = json.loads(assets['manifest.json'])
+    manifest['name'] = manifest['short_name'] = 'FlClash'
+    manifest['description'] = 'FlClash for fnOS'
+    for icon in manifest['icons']:
+        if icon['src'] == 'favicon.png':
+            icon['sizes'] = '32x32'
+        icon['src'] += '?fnos'
+    assets['manifest.json'] = (json.dumps(manifest, indent=4) + '\n').encode('utf-8')
+
+
 def main():
     parser = argparse.ArgumentParser(description='Prepare the pinned FlClash-web assets for fnOS.')
     parser.add_argument('--arch', choices=ASSETS, default='amd64')
@@ -218,6 +244,7 @@ def main():
     obtain_license_texts(options.cache)
     assets = read_web_assets(executable)
     patch_assets(assets, options.prefix)
+    apply_fnos_branding(assets)
 
     web_dir = options.web_dir or options.cache / 'web'
     for name, data in assets.items():

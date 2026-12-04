@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="icon.png" alt="FlClash-web" width="128">
+  <img src="icon.png" alt="FlClash-fnos" width="128">
 </p>
 
 <h1 align="center">
-  <a href="https://github.com/libzonda/FlClash-web">FlClash-web</a>
+  <a href="https://github.com/Sheopeard/FlClash-fnos">FlClash-fnos</a>
 </h1>
 
 <p align="center">
-  A Flutter Web build of <a href="https://github.com/chen08209/FlClash">FlClash</a>
+  A native fnOS package for <a href="https://github.com/concord-net/FlClash">FlClash</a>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
   <a href="https://hub.docker.com/r/libzonda/flclash-web"><img src="https://img.shields.io/docker/pulls/libzonda/flclash-web?style=flat-square&logo=docker" alt="Docker Pulls"></a>
   <a href="https://flutter.dev/multi-platform/web"><img src="https://img.shields.io/badge/flutter-web-02569B?style=flat-square&logo=flutter" alt="Flutter Web"></a>
   <a href="https://go.dev/"><img src="https://img.shields.io/badge/go-1.27+-00ADD8?style=flat-square&logo=go" alt="Go"></a>
-  <a href="https://github.com/libzonda/FlClash-web/releases"><img src="https://img.shields.io/badge/arch-amd64%20%7C%20arm64-brightgreen?style=flat-square" alt="Architecture"></a>
+  <a href="https://github.com/Sheopeard/FlClash-fnos/releases/latest"><img src="https://img.shields.io/badge/fnOS-x86--64-brightgreen?style=flat-square" alt="Architecture"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"></a>
 </p>
 
@@ -32,7 +32,7 @@
 
 ## fnOS package
 
-The Sheopeard fork publishes a native x86-64 FPK for fnOS. See the [installation and build instructions](fnos/README.md) and the [latest release](https://github.com/Sheopeard/FlClash-web/releases/latest).
+The Sheopeard fork publishes a native x86-64 FPK for fnOS. See the [installation and build instructions](fnos/README.md) and the [latest release](https://github.com/Sheopeard/FlClash-fnos/releases/latest).
 
 ## 1 Introduction
 

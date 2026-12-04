@@ -1,6 +1,6 @@
 appname=flclash-web
-version=0.9.5-3
-display_name=FlClash Web
+version=0.9.5-4
+display_name=FlClash
 desc=FlClash 的飞牛原生套件，内置代理内核和原版 Web 界面。
 platform=x86
 source=thirdparty
