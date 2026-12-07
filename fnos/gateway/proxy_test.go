@@ -118,6 +118,90 @@ func TestSameOriginWithFnOSManagementPorts(t *testing.T) {
 	}
 }
 
+func TestGatewayCacheControlAndCompressionRelay(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/fs/snapshot":
+			w.Header().Set("Cache-Control", "public, max-age=60")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{}`))
+		case "/_v/abc123def456/main.dart.wasm":
+			w.Header().Set("Content-Type", "application/wasm")
+			w.Header().Set("Content-Encoding", "br")
+			w.Header().Set("Vary", "Accept-Encoding")
+			w.Header().Set("ETag", `"abc123def456-br"`)
+			w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("br-stream"))
+		case "/index.html":
+			if r.Header.Get("If-None-Match") == `"idx-1"` {
+				w.Header().Set("Cache-Control", "private, no-cache")
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("ETag", `"idx-1"`)
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("<html></html>"))
+		case "/sqlite3.wasm":
+			w.Header().Set("Content-Type", "application/wasm")
+			w.Header().Set("Cache-Control", "public, max-age=999")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("raw-sqlite"))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer upstream.Close()
+
+	target, err := url.Parse(upstream.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DisableCompression = true
+	handler := newGatewayHandler(target, transport)
+
+	checkCC := func(method, reqPath string, headers map[string]string, wantCode int, wantCC string) *httptest.ResponseRecorder {
+		t.Helper()
+		r := adminTestRequest(method, gatewayPrefix+reqPath)
+		for k, v := range headers {
+			r.Header.Set(k, v)
+		}
+		if method == http.MethodPost {
+			r.Header.Set("Origin", "https://nas.local:5667")
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != wantCode {
+			t.Fatalf("%s %s status = %d, want %d", method, reqPath, w.Code, wantCode)
+		}
+		ccs := w.Header().Values("Cache-Control")
+		if len(ccs) != 1 || ccs[0] != wantCC {
+			t.Fatalf("%s %s Cache-Control = %v, want [%q]", method, reqPath, ccs, wantCC)
+		}
+		return w
+	}
+
+	checkCC(http.MethodGet, "/api/fs/snapshot?path=%2Fdata", nil, http.StatusOK, "no-store")
+	wWasm := checkCC(http.MethodGet, "/_v/abc123def456/main.dart.wasm", map[string]string{"Accept-Encoding": "br"}, http.StatusOK, "private, max-age=31536000, immutable")
+	if wWasm.Header().Get("Content-Encoding") != "br" || wWasm.Header().Get("Vary") != "Accept-Encoding" || wWasm.Header().Get("ETag") != `"abc123def456-br"` || wWasm.Body.String() != "br-stream" {
+		t.Fatalf("immutable wasm compression relay broken: headers=%v body=%q", wWasm.Header(), wWasm.Body.String())
+	}
+	checkCC(http.MethodGet, "/index.html", nil, http.StatusOK, "private, no-cache")
+	checkCC(http.MethodGet, "/index.html", map[string]string{"If-None-Match": `"idx-1"`}, http.StatusNotModified, "private, no-cache")
+	checkCC(http.MethodGet, "/sqlite3.wasm", nil, http.StatusOK, "private, no-cache")
+	checkCC(http.MethodPost, "/api/fs/write", nil, http.StatusNotFound, "no-store")
+
+	// Reject / 403 must keep no-store
+	unauth := httptest.NewRequest(http.MethodGet, "https://nas.local:5667"+gatewayPrefix+"/", nil)
+	w403 := httptest.NewRecorder()
+	handler.ServeHTTP(w403, unauth)
+	if w403.Code != http.StatusForbidden || w403.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("403 Cache-Control = %q, want no-store", w403.Header().Get("Cache-Control"))
+	}
+}
+
 func adminTestRequest(method, path string) *http.Request {
 	r := httptest.NewRequest(method, "https://nas.local:5667"+path, nil)
 	r.Header.Set("X-Trim-Userid", "1000")

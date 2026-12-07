@@ -34,9 +34,11 @@ func newGatewayHandler(upstream *url.URL, transport http.RoundTripper) http.Hand
 			if location := r.Header.Get("Location"); strings.HasPrefix(location, "/") && !strings.HasPrefix(location, "//") {
 				r.Header.Set("Location", gatewayPrefix+location)
 			}
+			r.Header.Set("Cache-Control", gatewayCacheControl(r.Request, r.StatusCode, r.Header.Get("Cache-Control")))
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {
+			w.Header().Set("Cache-Control", "no-store")
 			http.Error(w, "FlClash 服务暂不可用。", http.StatusBadGateway)
 		},
 	}
@@ -68,8 +70,26 @@ func newGatewayHandler(upstream *url.URL, transport http.RoundTripper) http.Hand
 			http.Redirect(w, r, gatewayPrefix+"/", http.StatusTemporaryRedirect)
 			return
 		}
+		w.Header().Del("Cache-Control")
 		forward.ServeHTTP(w, r)
 	})
+}
+
+func gatewayCacheControl(r *http.Request, statusCode int, upstreamCC string) string {
+	if r == nil || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
+		return "no-store"
+	}
+	if statusCode != http.StatusOK && statusCode != http.StatusNotModified {
+		return "no-store"
+	}
+	reqPath := r.URL.Path
+	if reqPath == "/api" || strings.HasPrefix(reqPath, "/api/") || reqPath == "/ws" || strings.HasPrefix(reqPath, "/ws/") {
+		return "no-store"
+	}
+	if strings.HasPrefix(reqPath, "/_v/") && strings.Contains(upstreamCC, "immutable") {
+		return "private, max-age=31536000, immutable"
+	}
+	return "private, no-cache"
 }
 
 func adminRequest(r *http.Request) bool {

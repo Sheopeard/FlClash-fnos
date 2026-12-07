@@ -22,6 +22,8 @@ install -m 0755 -- "$fnpack" "$work/fnpack"
 install -m 0755 -- "$core" "$stage/app/bin/flclash-web"
 install -m 0755 -- "$gateway" "$stage/app/bin/flclash-gateway"
 cp -R -- "$web" "$stage/app/web"
+rm -rf -- "$stage/app/web/dashboard"
+cp -R -- "$root/dashboard" "$stage/app/web/dashboard"
 cp -R -- "$licenses" "$stage/app/licenses"
 
 for filename in ICON.PNG ICON_256.PNG; do

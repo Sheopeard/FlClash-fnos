@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>仪表盘 · FlClash</title>
+  <link rel="icon" href="../favicon.png?fnos">
+  <link rel="stylesheet" href="./dashboard.css">
+  <script type="module" src="./dashboard.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6.5 8h1m-1 3h1m-1 3h1"/></symbol>
+    <symbol id="dashboard-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="connections-icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10 8-3 7m7-7 3 7m-9 3h8"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-8 8m6 0v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5m4-3a7 7 0 1 0 .2 6"/></symbol>
+    <symbol id="status-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="5"/><path d="M6 12h3l1.5-4 3 8 1.5-4H18"/></symbol>
+    <symbol id="upload-icon" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+    <symbol id="download-icon" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
+    <symbol id="route" viewBox="0 0 24 24"><path d="M12 21v-9l8-8m-5 0h5v5M12 12 4 4m0 5V4h5"/></symbol>
+    <symbol id="chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M10 3v3m4-3v3m-4 12v3m4-3v3M3 10h3m-3 4h3m12-4h3m-3 4h3"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </svg>
+  <div class="layout" id="layout">
+    <aside class="rail" aria-label="侧栏">
+      <button class="symbol-button rail-toggle" id="rail-toggle" type="button" aria-label="折叠侧栏" aria-expanded="true"><svg><use href="#panel"/></svg></button>
+      <nav aria-label="主导航">
+        <a class="nav-link active" href="#home" aria-current="page" aria-label="仪表盘"><svg><use href="#dashboard-icon"/></svg><span>仪表盘</span></a>
+        <a class="nav-link" href="#groups" aria-label="代理策略组"><svg><use href="#globe"/></svg><span>代理</span></a>
+        <a class="nav-link" href="#connections" aria-label="实时连接"><svg><use href="#connections-icon"/></svg><span>实时连接</span></a>
+        <a class="nav-link" href="../" aria-label="打开原版界面"><svg><use href="#external"/></svg><span>原版界面</span></a>
+      </nav>
+    </aside>
+    <main class="workspace" id="home">
+      <header class="page-header">
+        <h1>仪表盘</h1>
+        <div class="header-actions">
+          <span class="header-state" id="header-state" role="status">正在连接内核</span>
+          <button class="symbol-button refresh" type="button" id="refresh" aria-label="刷新仪表盘" title="刷新仪表盘"><svg><use href="#refresh"/></svg></button>
+        </div>
+      </header>
+      <div class="grid">
+        <article class="card hero">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <div class="hero-symbol" aria-hidden="true"><svg><use href="#status-icon"/></svg></div>
+          <div class="card-heading"><svg><use href="#status-icon"/></svg><h2>状态</h2><span id="runtime-badge" class="state-pill">连接中</span></div>
+          <div class="hero-info"><strong>FlClash</strong><p id="runtime-description">正在读取代理状态</p><a class="runtime-link" id="runtime-link" href="../" hidden>打开原版界面</a></div>
+          <dl class="summary"><div><dt>运行时长</dt><dd id="uptime">—</dd></div><div><dt>策略组</dt><dd id="hero-group-count">—</dd></div></dl>
+        </article>
+        <article class="card traffic upload">
+          <div class="card-heading"><svg><use href="#upload-icon"/></svg><h2>上传</h2><span class="peak" id="upload-peak"></span></div>
+          <div class="value" id="upload-rate">—</div>
+          <div class="secondary" id="upload-total">累计 —</div>
+          <svg class="sparkline" id="upload-chart" viewBox="0 0 320 52" aria-hidden="true" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg>
+        </article>
+        <article class="card traffic download">
+          <div class="card-heading"><svg><use href="#download-icon"/></svg><h2>下载</h2><span class="peak" id="download-peak"></span></div>
+          <div class="value" id="download-rate">—</div>
+          <div class="secondary" id="download-total">累计 —</div>
+          <svg class="sparkline" id="download-chart" viewBox="0 0 320 52" aria-hidden="true" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg>
+        </article>
+        <article class="card mode compact">
+          <div class="card-heading"><svg><use href="#route"/></svg><h2>出站模式</h2></div>
+          <div class="modes" aria-label="当前出站模式" id="modes"><span data-mode="rule">规则</span><span data-mode="global">全局</span><span data-mode="direct">直连</span></div>
+        </article>
+        <article class="card compact metric">
+          <div class="metric-icon"><svg><use href="#chip"/></svg></div>
+          <div><h2>内核内存</h2><p id="memory">—</p></div>
+        </article>
+        <article class="card compact metric">
+          <div class="metric-icon"><svg><use href="#connections-icon"/></svg></div>
+          <div><h2>活跃连接</h2><p id="connection-count">—</p></div>
+        </article>
+        <div class="details">
+          <section class="card details-card" id="connections">
+            <div class="card-heading"><svg><use href="#connections-icon"/></svg><h2>实时连接</h2><span class="count" id="connection-total">—</span></div>
+            <div class="table-wrap">
+              <table aria-label="近期活跃连接">
+                <thead><tr><th scope="col">目标</th><th scope="col">协议</th><th scope="col">出口</th><th scope="col">下载</th></tr></thead>
+                <tbody id="connection-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty" id="connection-empty">正在读取连接</p>
+          </section>
+          <section class="card details-card" id="groups">
+            <div class="card-heading"><svg><use href="#layers"/></svg><h2>策略组</h2><span class="count" id="group-count">—</span></div>
+            <p class="empty" id="group-empty">正在读取策略组</p>
+            <div class="groups" id="group-cards"></div>
+            <p id="selection-status" class="selection-status" role="status" hidden></p>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <template id="group-template">
+    <div class="group-card">
+      <div class="group-icon" aria-hidden="true"></div>
+      <div class="group-info">
+        <strong class="group-name"></strong>
+        <span class="group-current"></span>
+      </div>
+      <svg class="group-chevron" aria-hidden="true"><use href="#chevron"/></svg>
+      <select class="group-select"></select>
+    </div>
+  </template>
+</body>
+</html>

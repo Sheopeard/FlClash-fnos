@@ -54,9 +54,33 @@ def main():
     shutil.copyfile(BASE / "web_listener_fnos.go", core / "web_listener_fnos.go")
     shutil.copyfile(BASE / "web_paths_fnos.go", core / "web_paths_fnos.go")
     shutil.copyfile(BASE / "web_paths_fnos_test.go", core / "web_paths_fnos_test.go")
+    shutil.copyfile(BASE / "web_autostart_fnos.go", core / "web_autostart_fnos.go")
+    shutil.copyfile(BASE / "web_autostart_fnos_test.go", core / "web_autostart_fnos_test.go")
+    shutil.copyfile(BASE / "web_static_fnos.go", core / "web_static_fnos.go")
+    shutil.copyfile(BASE / "web_static_fnos_test.go", core / "web_static_fnos_test.go")
     server = core / "web_server.go"
     contents = server.read_text(encoding="utf-8")
     patches = [
+        (
+            '"github.com/metacubex/mihomo/log"',
+            '"github.com/metacubex/mihomo/log"\n\t"github.com/metacubex/mihomo/tunnel"',
+            "The pinned upstream Web server imports changed",
+        ),
+        (
+            '\tinstallWebEventSink()',
+            '\tinstallWebEventSink()\n\tgo autoStartSavedConfigFnOS()',
+            "The pinned upstream Web event sink init changed",
+        ),
+        (
+            '\t\tcase CoreMethod("core.shutdown"), CoreMethod("shutdown"):',
+            '''\t\tcase CoreMethod("dashboard.status"):
+\t\t\treply(encodeResponse(MethodResponse{ID: call.ID, Result: map[string]any{
+\t\t\t\t"running": isRunning.Load(), "started-at": webStartTimeMs.Load(), "mode": tunnel.Mode().String(),
+\t\t\t}}))
+\t\t\tcontinue
+\t\tcase CoreMethod("core.shutdown"), CoreMethod("shutdown"):''',
+            "The pinned upstream Web RPC switch changed",
+        ),
         (
             "return http.ListenAndServe(opts.ListenAddr, mux)",
             "return serveWebListener(opts.ListenAddr, mux)",
@@ -71,6 +95,34 @@ def main():
             'body = bytes.ReplaceAll(body, []byte("/data/"), []byte(filepath.ToSlash(webDataDir)+"/"))',
             "body = rewriteConfigYAMLDataDirFnOS(body)",
             "The pinned upstream config.yaml data-dir rewriter changed",
+        ),
+        (
+            '''\tfileServer := http.FileServer(http.FS(staticFS))
+\tmux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+\t\tif staticFS == nil {
+\t\t\thttp.Error(w, "FlClash-web static assets not found", http.StatusNotFound)
+\t\t\treturn
+\t\t}
+\t\tcleanPath := strings.TrimPrefix(filepath.Clean(r.URL.Path), "/")
+\t\tif cleanPath == "" || cleanPath == "." {
+\t\t\tcleanPath = "index.html"
+\t\t}
+\t\tif _, err := fs.Stat(staticFS, cleanPath); err != nil {
+\t\t\tindexBytes, readErr := fs.ReadFile(staticFS, "index.html")
+\t\t\tif readErr == nil {
+\t\t\t\tw.Header().Set("Content-Type", "text/html; charset=utf-8")
+\t\t\t\tw.WriteHeader(http.StatusOK)
+\t\t\t\t_, _ = w.Write(indexBytes)
+\t\t\t\treturn
+\t\t\t}
+\t\t}
+\t\tif strings.HasSuffix(cleanPath, ".wasm") {
+\t\t\tw.Header().Set("Content-Type", "application/wasm")
+\t\t}
+\t\tfileServer.ServeHTTP(w, r)
+\t})''',
+            '\tmux.Handle("/", newStaticHandlerFnOS(staticFS))',
+            "The pinned upstream static file handler changed",
         ),
     ]
     for original, replacement, message in patches:

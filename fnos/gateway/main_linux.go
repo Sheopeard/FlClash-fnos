@@ -35,6 +35,7 @@ func run() error {
 
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
+	transport.DisableCompression = true
 	defer transport.CloseIdleConnections()
 	upstream := &url.URL{Scheme: "http", Host: "localhost"}
 	if *upstreamSocket != "" {

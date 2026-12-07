@@ -1,5 +1,5 @@
 appname=flclash-web
-version=0.9.5-4
+version=0.9.5-7
 display_name=FlClash
 desc=FlClash 的飞牛原生套件，内置代理内核和原版 Web 界面。
 platform=x86
